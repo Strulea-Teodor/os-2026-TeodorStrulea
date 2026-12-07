@@ -1,0 +1,7 @@
+# Add to UPROGS (a TAB at the start of the line, a backslash at the end, nothing after it):
+	$U/_uthread\
+
+# Add at the END of the Makefile (the command lines start with a TAB):
+$U/_uthread: $U/uthread.o $U/uthread_switch.o $(ULIB) $U/user.ld
+	$(LD) $(LDFLAGS) -T $U/user.ld -o $U/_uthread $U/uthread.o $U/uthread_switch.o $(ULIB)
+	$(OBJDUMP) -S $U/_uthread > $U/uthread.asm

@@ -1,0 +1,23 @@
+Lab 18 - A User-Level Thread Switch (xv6)
+
+Observe: What exactly does thread_switch save and load? Why is ra the register
+that makes execution continue in the other thread?
+
+thread_switch(old, new) is called like an ordinary C function: a0 = &old->ctx,
+a1 = &new->ctx. It saves the 14 callee-saved registers of the running thread
+into *old (ra, sp, s0..s11, 8 bytes each, offsets 0..104) and then loads the same
+14 registers from *new. The caller-saved registers (a0-a7, t0-t6) are not saved:
+by the RISC-V calling convention the compiler already assumes that a function
+call such as thread_switch may change them, so it keeps nothing important in
+them across the call. Only the registers that a callee must preserve (ra, sp,
+s0..s11) describe the state of the thread, so only they are switched.
+
+ra holds the return address, and the last instruction of thread_switch is `ret`,
+which jumps to the address in ra. After the load, ra is the return address of
+the NEXT thread, not of the old one: for a thread that gave up the CPU earlier
+it is the place inside thread_schedule where it called thread_switch, so it
+simply "returns" from its own old call; for a new thread it is the function
+that thread_create stored (func), so the first switch starts func. At the same
+time sp was loaded too, so the code continues on the stack of the other thread.
+Changing ra and sp is therefore all that is needed to continue in another
+thread - the `ret` does the jump.
